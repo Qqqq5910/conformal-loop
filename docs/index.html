@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>conformal-loop — Live Feedback &amp; Delay Playground</title>
+<style>
+  :root {
+    --bg: #F7F6F2;
+    --panel: #FFFFFF;
+    --ink: #17191C;
+    --muted: #5C626B;
+    --line: #DCDAD0;
+    --aci: #1B4F91;
+    --pogo: #D63B24;
+    --ps: #0F766E;
+    --dp: #B45309;
+    --ec: #6D28D9;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 18px 20px 36px;
+    background: var(--bg); color: var(--ink);
+    font-family: var(--sans); line-height: 1.45;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
+    gap: 8px 18px; border-bottom: 1.5px solid var(--ink); padding-bottom: 10px; margin-bottom: 14px;
+  }
+  h1 { margin: 0; font-size: 1.35rem; letter-spacing: -0.02em; }
+  .sub { font-size: 0.9rem; color: var(--muted); }
+  .badge { font-family: var(--mono); font-size: 0.72rem; border: 1px solid var(--line); padding: 2px 7px; background: var(--panel); }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  button.preset, button.action {
+    font-family: var(--sans); font-size: 0.8rem; padding: 6px 10px; cursor: pointer;
+    background: var(--panel); color: var(--ink); border: 1px solid var(--ink);
+    box-shadow: 0 2px 0 var(--ink); transition: transform 80ms, box-shadow 80ms;
+  }
+  button.preset:active, button.action:active { transform: translateY(2px); box-shadow: none; }
+  button.preset.active { background: var(--ink); color: var(--bg); }
+  .layout { display: grid; grid-template-columns: 280px 1fr; gap: 14px; align-items: start; }
+  @media (max-width: 820px) { .layout { grid-template-columns: 1fr; } }
+  .controls, .stage {
+    background: var(--panel); border: 1px solid var(--line); padding: 14px;
+  }
+  .ctrl { margin-bottom: 11px; }
+  .ctrl label {
+    display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 600; margin-bottom: 3px;
+  }
+  .ctrl .val { font-family: var(--mono); color: var(--aci); }
+  input[type="range"] { width: 100%; accent-color: var(--ink); cursor: pointer; }
+  .hint { font-size: 0.72rem; color: var(--muted); margin-top: 1px; }
+  .toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+  .tog {
+    display: flex; align-items: center; gap: 5px; font-size: 0.76rem; cursor: pointer;
+    border: 1px solid var(--line); padding: 4px 6px; user-select: none;
+  }
+  .sw { width: 10px; height: 10px; display: inline-block; flex-shrink: 0; }
+  .chk-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; font-size: 0.78rem; }
+  canvas { width: 100%; height: 220px; display: block; border: 1px solid var(--line); background: #FCFCF9; }
+  .chart-title {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 0.82rem; font-weight: 700; margin: 10px 0 4px;
+  }
+  .chart-title:first-child { margin-top: 0; }
+  .chart-note { font-size: 0.72rem; font-weight: 400; color: var(--muted); font-family: var(--mono); }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.78rem; font-family: var(--mono); }
+  th, td { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: right; }
+  th:first-child, td:first-child { text-align: left; font-family: var(--sans); font-weight: 600; }
+  th { font-family: var(--sans); font-size: 0.72rem; text-transform: uppercase; color: var(--muted); }
+  .alarm { color: var(--pogo); font-weight: 700; }
+  .ok { color: var(--ps); font-weight: 700; }
+  footer { margin-top: 14px; font-size: 0.76rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 8px; }
+  .alert-box {
+    margin-top: 10px; padding: 7px 9px; font-size: 0.78rem; border-left: 3px solid var(--aci);
+    background: #F4F3EC;
+  }
+  .alert-box.warn { border-left-color: var(--pogo); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>conformal-loop — Live Closed-Loop &amp; Delay Playground</h1>
+      <div class="sub">Client-side simulation of online conformal prediction under performative feedback &amp; delayed labels. Zero uploads.</div>
+    </div>
+    <span class="badge">Apache-2.0 · Pure JS/Canvas · 0 KB network</span>
+  </header>
+
+  <div class="presets" id="presets">
+    <button class="preset active" data-p="pogo_delay">1. Break POGO (&beta;=0, &tau;=25) &amp; Rescue w/ PhaseSplit</button>
+    <button class="preset" data-p="mix_fail">2. Mixture-Tail Below Cliff (w_exo=0.80 &lt; 1&minus;&alpha;=0.90)</button>
+    <button class="preset" data-p="mix_pass">3. Mixture-Tail Above Cliff (w_exo=0.92 &gt; 1&minus;&alpha;=0.90)</button>
+    <button class="preset" data-p="jump">4. Regime Jump (&beta;: 0.3 &rarr; 1.2)</button>
+    <button class="preset" data-p="runaway">5. Pure Feedback Runaway (&beta;=1.25)</button>
+  </div>
+
+  <div class="layout">
+    <div class="controls">
+      <div class="ctrl">
+        <label>Feedback elasticity &beta; <span class="val" id="v-beta">0.00</span></label>
+        <input type="range" id="beta" min="0" max="1.5" step="0.05" value="0.0" />
+        <div class="hint">&beta; &ge; 1.0: no finite reactive equilibrium</div>
+      </div>
+      <div class="ctrl">
+        <label>Feedback delay &tau; (steps) <span class="val" id="v-tau">25</span></label>
+        <input type="range" id="tau" min="0" max="50" step="1" value="25" />
+        <div class="hint">POGO wealth compounds as 5<sup>&tau;</sup> at &alpha;=0.10</div>
+      </div>
+      <div class="ctrl">
+        <label>Exogenous holdout w<sub>exo</sub> <span class="val" id="v-wexo">0.00</span></label>
+        <input type="range" id="wexo" min="0" max="0.98" step="0.02" value="0.0" />
+        <div class="hint" id="cliff-hint">Quantile stability cliff: 1 &minus; &alpha; = 0.90</div>
+      </div>
+      <div class="ctrl">
+        <label>Miscoverage target &alpha; <span class="val" id="v-alpha">0.10</span></label>
+        <input type="range" id="alpha" min="0.05" max="0.30" step="0.05" value="0.10" />
+        <div class="hint">Target marginal coverage = <span id="v-targ">90%</span></div>
+      </div>
+      <div class="ctrl">
+        <label>Rademacher probe &epsilon; <span class="val" id="v-eps">0.25</span></label>
+        <input type="range" id="eps" min="0.02" max="0.60" step="0.02" value="0.25" />
+        <div class="hint">Small &epsilon; (&le;0.05) = high-variance blind zone</div>
+      </div>
+      <div class="chk-row">
+        <label><input type="checkbox" id="jump" /> Jump &beta;: 0.3&rarr;1.2 at t=1000</label>
+        <label><input type="checkbox" id="unclamped" checked /> Unclamped (q<sub>ref</sub>=0)</label>
+      </div>
+      <div class="toggles" id="toggles">
+        <label class="tog"><input type="checkbox" data-m="ACI" checked /><span class="sw" style="background:var(--aci)"></span>ACI (0.02)</label>
+        <label class="tog"><input type="checkbox" data-m="POGO" checked /><span class="sw" style="background:var(--pogo)"></span>POGO (raw)</label>
+        <label class="tog"><input type="checkbox" data-m="PhaseSplit" checked /><span class="sw" style="background:var(--ps)"></span>PhaseSplit(POGO)</label>
+        <label class="tog"><input type="checkbox" data-m="DampedPOGO" checked /><span class="sw" style="background:var(--dp)"></span>DampedPOGO</label>
+        <label class="tog"><input type="checkbox" data-m="ElasticityCP" checked /><span class="sw" style="background:var(--ec)"></span>ElasticityCP(ACI)</label>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px;">
+        <button class="action" id="reseed">New Random Seed</button>
+      </div>
+      <div class="alert-box" id="insight"></div>
+    </div>
+
+    <div class="stage">
+      <div class="chart-title">
+        <span>A. Deployed Interval Radius q<sub>t</sub> (cap = 35.0)</span>
+        <span class="chart-note">T = 2,000 steps · shaded = reactive regime</span>
+      </div>
+      <canvas id="c-q" width="780" height="220"></canvas>
+
+      <div class="chart-title">
+        <span>B. Trailing 100-Step Coverage &amp; Live &beta;&#770;<sub>t</sub> Elasticity Estimate (bottom band)</span>
+        <span class="chart-note">dashed = target 1&minus;&alpha;</span>
+      </div>
+      <canvas id="c-cov" width="780" height="200"></canvas>
+
+      <div class="chart-title">
+        <span>C. Live Local Elasticity &beta;&#770;<sub>t</sub> &plusmn; 95% CI (ElasticityCP, W=300)</span>
+        <span class="chart-note">red dashed = &beta;=1.0 runaway boundary</span>
+      </div>
+      <canvas id="c-beta" width="780" height="175"></canvas>
+
+      <table>
+        <thead>
+          <tr><th>Method</th><th>Cov</th><th>Worst-100</th><th>Mean q</th><th>Vac%</th><th>TV</th><th>Alarm</th></tr>
+        </thead>
+        <tbody id="stats"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <footer>
+    Companion browser playground for <strong>conformal-loop</strong> (research/diagnostic demo only — not medical, financial, legal, or safety-critical advice).
+    Notice: when &beta; &gt; 1 with finite cap 35.0, reactive scores exceed 35.0, so <em>w<sub>exo</sub></em> must exceed <strong>1 &minus; &alpha;</strong> for quantile stability (vs. 1 &minus; 1/&beta; for mean risk).
+    Under delay &tau; &gt; 0, raw POGO's wealth multiplies by ((1&minus;&alpha;)/&alpha;)<sup>&tau;</sup> per stale wave; <strong>PhaseSplit</strong> routes step <em>t</em> to sub-instance <em>t mod (&tau;+1)</em> for zero stale updates.
+  </footer>
+</div>
+
+<script>
+(() => {
+  const T = 2000, CAP = 35.0, PROBE_CEIL = 40.0;
+  let baseSeed = 42;
+  const COLORS = {
+    ACI: '#1B4F91', POGO: '#D63B24', PhaseSplit: '#0F766E',
+    DampedPOGO: '#B45309', ElasticityCP: '#6D28D9'
+  };
+
+  function mulberry32(a) {
+    return () => {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function randn(rng) {
+    const u = Math.max(1e-12, rng()), v = rng();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+  function quantile(arr, lvl) {
+    if (!arr.length) return 1.0;
+    if (lvl <= 0) return 0.0;
+    if (lvl >= 1) return Infinity;
+    const s = arr.slice().sort((a, b) => a - b);
+    const k = Math.ceil(lvl * (s.length + 1));
+    if (k > s.length) return Infinity;
+    return s[Math.max(1, k) - 1];
+  }
+  const clip = (x, lo, hi) => (Number.isNaN(x) ? hi : Math.min(hi, Math.max(lo, x)));
+
+  function makeACI(alpha, gamma = 0.02, win = 400) {
+    let a = alpha, buf = [];
+    return {
+      predict: () => {
+        if (buf.length < 10) return [5.0, 5.0];
+        if (a <= 0) return [CAP, CAP];
+        if (a >= 1) return [0.0, 0.0];
+        const q = clip(quantile(buf, 1 - a), 0, CAP);
+        return [q, q];
+      },
+      update: (obs, qHist) => {
+        for (const [ts, s] of obs) {
+          const err = s > qHist[ts] ? 1 : 0;
+          a = clip(a + gamma * (alpha - err), 0, 1);
+          buf.push(s);
+          if (buf.length > win) buf.shift();
+        }
+      }
+    };
+  }
+
+  function makePOGO(alpha, dampExp = 1.0, betaCap = Infinity) {
+    const k = 3, wCap = Math.max(1e6, 1e3 * CAP);
+    let W = [1/k, 1/k, 1/k], seen = [0, 0, 0], miss = [0, 0, 0], bHist = new Map();
+    const curBeta = () => W.map((_, j) => {
+      const lam = (miss[j] + 0.5) / (seen[j] + 1.0);
+      let b = (lam - alpha) / (alpha * (1 - alpha));
+      b = clip(b, -1 / (1 - alpha), 1 / alpha);
+      return clip(b, -betaCap, betaCap);
+    });
+    return {
+      predict: (t, g) => {
+        const b = curBeta();
+        bHist.set(t, b);
+        const c = [1, g === 0 ? 1 : 0, g === 1 ? 1 : 0];
+        let tauRaw = 0;
+        for (let j = 0; j < k; j++) tauRaw += b[j] * W[j] * c[j];
+        const q = clip(tauRaw, 0, CAP);
+        return [q, q];
+      },
+      update: (obs, qHist) => {
+        for (const [ts, s, g] of obs) {
+          const cov = s <= qHist[ts] ? 1 : 0;
+          const m = 1 - cov;
+          const c = [1, g === 0 ? 1 : 0, g === 1 ? 1 : 0];
+          const b = bHist.get(ts) || curBeta();
+          bHist.delete(ts);
+          for (let j = 0; j < k; j++) {
+            if (!c[j]) continue;
+            const gv = cov - (1 - alpha);
+            const mult = Math.pow(Math.max(1e-12, 1 - b[j] * gv), dampExp);
+            W[j] = Math.min(wCap, W[j] * mult);
+            seen[j] += 1;
+            miss[j] += m;
+          }
+        }
+      }
+    };
+  }
+
+  function makePhaseSplit(alpha, delay) {
+    const n = Math.max(1, delay + 1);
+    const subs = Array.from({ length: n }, () => makePOGO(alpha, 1.0, Infinity));
+    const lastSub = new Map();
+    return {
+      predict: (t, g) => {
+        const idx = t % n;
+        lastSub.set(t, idx);
+        return subs[idx].predict(t, g);
+      },
+      update: (obs, qHist) => {
+        const buckets = new Map();
+        for (const o of obs) {
+          const idx = lastSub.get(o[0]);
+          lastSub.delete(o[0]);
+          if (idx === undefined) continue;
+          if (!buckets.has(idx)) buckets.set(idx, []);
+          buckets.get(idx).push(o);
+        }
+        for (const [idx, arr] of buckets.entries()) subs[idx].update(arr, qHist);
+      }
+    };
+  }
+
+  function makeElasticityCP(alpha, eps, seed) {
+    const base = makeACI(alpha, 0.02, 400);
+    const rng = mulberry32(seed + 1000003);
+    const dMap = new Map(), dBuf = [], sBuf = [], sBase = [];
+    const W = 300, BASE_W = 25, MIN_N = 90;
+    let consec = 0, alarm = false, lastB = NaN, lastLo = NaN, lastHi = NaN;
+    return {
+      predict: (t, g) => {
+        const [qt] = base.predict(t, g);
+        const qc = 2 * eps >= CAP ? CAP / 2 : clip(qt, eps, CAP - eps);
+        const z = rng() < 0.5 ? -1 : 1;
+        const qd = clip(qc + eps * z, 0, CAP);
+        dMap.set(t, qd - qc);
+        return [qt, qd];
+      },
+      update: (obs, qHist) => {
+        base.update(obs, qHist);
+        for (const [ts, s] of obs) {
+          const d = dMap.get(ts); dMap.delete(ts);
+          if (sBase.length >= 1 && d !== undefined && Math.abs(d) > 1e-12) {
+            const mu = sBase.reduce((a, b) => a + b, 0) / sBase.length;
+            dBuf.push(d); sBuf.push(s - mu);
+            if (dBuf.length > W) { dBuf.shift(); sBuf.shift(); }
+          }
+          sBase.push(s); if (sBase.length > BASE_W) sBase.shift();
+          if (dBuf.length >= MIN_N) {
+            let xx = 0, xy = 0;
+            for (let i = 0; i < dBuf.length; i++) { xx += dBuf[i] * dBuf[i]; xy += dBuf[i] * sBuf[i]; }
+            const b = xy / xx;
+            let meat = 0;
+            for (let i = 0; i < dBuf.length; i++) {
+              const r = sBuf[i] - b * dBuf[i];
+              meat += dBuf[i] * dBuf[i] * r * r;
+            }
+            const se = Math.sqrt(meat) / xx;
+            lastB = b; lastLo = b - 1.96 * se; lastHi = b + 1.96 * se;
+            if (lastLo >= 1.0) { consec++; if (consec >= 15) alarm = true; } else { consec = 0; }
+          }
+        }
+      },
+      diag: () => ({ b: lastB, lo: lastLo, hi: lastHi, alarm })
+    };
+  }
+
+  function simulate(methodName, cfg) {
+    const { beta, tau, wexo, alpha, eps, jump, unclamped } = cfg;
+    const rng = mulberry32(baseSeed);
+    const qRef = unclamped ? 0.0 : 5.0;
+    const qArr = new Float64Array(T), covArr = new Uint8Array(T);
+    const bHat = new Float64Array(T).fill(NaN), bLo = new Float64Array(T).fill(NaN), bHi = new Float64Array(T).fill(NaN);
+    const almArr = new Uint8Array(T);
+    const qHist = new Float64Array(T);
+    const qBuf = new Map();
+    const m =
+      methodName === 'ACI' ? makeACI(alpha) :
+      methodName === 'POGO' ? makePOGO(alpha, 1.0, Infinity) :
+      methodName === 'PhaseSplit' ? makePhaseSplit(alpha, tau) :
+      methodName === 'DampedPOGO' ? makePOGO(alpha, 1 / (tau + 1), 3.0) :
+      makeElasticityCP(alpha, eps, baseSeed);
+
+    let vac = 0, covSum = 0, tv = 0, prevQ = 0, alarmStep = -1;
+    for (let t = 0; t < T; t++) {
+      const g = ((Math.floor(t / 50)) % 2 === 1) ? 1 : 0;
+      const bTrue = jump ? (t < 1000 ? 0.3 : 1.2) : beta;
+      const [qt, qd] = m.predict(t, g);
+      const isExo = wexo > 0 && rng() < wexo;
+      const qEff = clip(qd, 0, PROBE_CEIL);
+      const qDelta = isExo ? 0 : (qEff - qRef);
+      const mu = 5.0 + 0.4 * (g === 1 ? 1 : 0);
+      const raw = mu + bTrue * qDelta + randn(rng);
+      const s = unclamped ? raw : Math.max(0, raw);
+      const c = s <= qd ? 1 : 0;
+      qHist[t] = qd; qArr[t] = qt; covArr[t] = c;
+      if (qt >= CAP - 1e-6) vac++;
+      covSum += c;
+      if (t > 0) tv += Math.abs(qd - prevQ);
+      prevQ = qd;
+
+      const rel = t + tau;
+      if (!qBuf.has(rel)) qBuf.set(rel, []);
+      qBuf.get(rel).push([t, s, g]);
+      const ready = qBuf.get(t) || [];
+      if (ready.length) qBuf.delete(t);
+      m.update(ready, qHist);
+
+      if (m.diag) {
+        const d = m.diag();
+        bHat[t] = d.b; bLo[t] = d.lo; bHi[t] = d.hi;
+        almArr[t] = d.alarm ? 1 : 0;
+        if (d.alarm && alarmStep < 0) alarmStep = t;
+      }
+    }
+    let worst = 1.0, winSum = 0;
+    const trCov = new Float64Array(T).fill(NaN);
+    for (let t = 0; t < T; t++) {
+      winSum += covArr[t];
+      if (t >= 100) winSum -= covArr[t - 100];
+      if (t >= 99) {
+        const rc = winSum / 100;
+        trCov[t] = rc;
+        if (rc < worst) worst = rc;
+      }
+    }
+    let qMean = 0; for (let t = 0; t < T; t++) qMean += qHist[t]; qMean /= T;
+    return { name: methodName, qArr, trCov, bHat, bLo, bHi, almArr, cov: covSum / T, worst, qMean, vac: vac / T, tv, alarmStep };
+  }
+
+  function setupCanvas(id, hPx) {
+    const cv = document.getElementById(id);
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = cv.clientWidth || 760;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(hPx * dpr);
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, hPx);
+    return { ctx, w, h: hPx };
+  }
+
+  function drawAxes(ctx, w, h, pad, yMin, yMax, ticks, refLines, jump) {
+    ctx.strokeStyle = '#E5E3DA'; ctx.lineWidth = 1;
+    ctx.font = '10px ui-monospace, monospace'; ctx.fillStyle = '#5C626B';
+    const xOf = t => pad.l + (t / (T - 1)) * (w - pad.l - pad.r);
+    const yOf = y => h - pad.b - ((y - yMin) / (yMax - yMin)) * (h - pad.t - pad.b);
+    if (jump) {
+      ctx.fillStyle = 'rgba(214,59,36,0.06)';
+      ctx.fillRect(xOf(1000), pad.t, xOf(T - 1) - xOf(1000), h - pad.t - pad.b);
+      ctx.fillStyle = '#5C626B';
+    }
+    for (const tk of ticks) {
+      const y = yOf(tk);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.fillText(String(tk), pad.l - 5, y);
+    }
+    for (const tx of [0, 500, 1000, 1500, 2000]) {
+      const x = xOf(Math.min(tx, T - 1));
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.fillText(String(tx), x, h - pad.b + 4);
+    }
+    for (const rl of refLines) {
+      const y = yOf(rl.y);
+      ctx.save(); ctx.strokeStyle = rl.c; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+      ctx.restore();
+    }
+    return { xOf, yOf };
+  }
+
+  function render() {
+    const cfg = {
+      beta: +document.getElementById('beta').value,
+      tau: +document.getElementById('tau').value,
+      wexo: +document.getElementById('wexo').value,
+      alpha: +document.getElementById('alpha').value,
+      eps: +document.getElementById('eps').value,
+      jump: document.getElementById('jump').checked,
+      unclamped: document.getElementById('unclamped').checked,
+    };
+    document.getElementById('v-beta').textContent = cfg.beta.toFixed(2);
+    document.getElementById('v-tau').textContent = String(cfg.tau);
+    document.getElementById('v-wexo').textContent = cfg.wexo.toFixed(2);
+    document.getElementById('v-alpha').textContent = cfg.alpha.toFixed(2);
+    document.getElementById('v-targ').textContent = `${Math.round((1 - cfg.alpha) * 100)}%`;
+    document.getElementById('v-eps').textContent = cfg.eps.toFixed(2);
+    document.getElementById('cliff-hint').textContent = `Quantile stability cliff: 1 − α = ${(1 - cfg.alpha).toFixed(2)}`;
+
+    const enabled = Array.from(document.querySelectorAll('#toggles input:checked')).map(el => el.dataset.m);
+    const results = enabled.map(m => simulate(m, cfg));
+    const pad = { l: 42, r: 10, t: 10, b: 22 };
+
+    // Chart A: q_t
+    const cQ = setupCanvas('c-q', 210);
+    const aQ = drawAxes(cQ.ctx, cQ.w, cQ.h, pad, 0, 36, [0, 10, 20, 30, 35], [{ y: 35, c: '#D63B24' }], cfg.jump);
+    for (const r of results) {
+      cQ.ctx.strokeStyle = COLORS[r.name]; cQ.ctx.lineWidth = r.name === 'PhaseSplit' ? 1.8 : 1.3;
+      cQ.ctx.globalAlpha = r.name === 'POGO' ? 0.78 : 0.92;
+      cQ.ctx.beginPath();
+      for (let t = 0; t < T; t += 2) {
+        const x = aQ.xOf(t), y = aQ.yOf(r.qArr[t]);
+        if (t === 0) cQ.ctx.moveTo(x, y); else cQ.ctx.lineTo(x, y);
+      }
+      cQ.ctx.stroke();
+    }
+    cQ.ctx.globalAlpha = 1;
+
+    // Chart B: trailing coverage
+    const cC = setupCanvas('c-cov', 190);
+    const aC = drawAxes(cC.ctx, cC.w, cC.h, pad, 0, 1.02, [0, 0.25, 0.5, 0.75, 1.0], [{ y: 1 - cfg.alpha, c: '#17191C' }], cfg.jump);
+    for (const r of results) {
+      cC.ctx.strokeStyle = COLORS[r.name]; cC.ctx.lineWidth = 1.4;
+      cC.ctx.beginPath();
+      let started = false;
+      for (let t = 99; t < T; t += 3) {
+        const x = aC.xOf(t), y = aC.yOf(r.trCov[t]);
+        if (!started) { cC.ctx.moveTo(x, y); started = true; } else cC.ctx.lineTo(x, y);
+      }
+      cC.ctx.stroke();
+    }
+
+    // Chart C: beta_hat +/- 95% CI
+    const cB = setupCanvas('c-beta', 170);
+    const ec = results.find(r => r.name === 'ElasticityCP') || simulate('ElasticityCP', cfg);
+    const aB = drawAxes(cB.ctx, cB.w, cB.h, pad, -0.5, 2.0, [-0.5, 0, 0.5, 1.0, 1.5, 2.0], [{ y: 1.0, c: '#D63B24' }], cfg.jump);
+    // True beta line
+    cB.ctx.save(); cB.ctx.strokeStyle = '#17191C'; cB.ctx.lineWidth = 1.3; cB.ctx.setLineDash([2, 2]);
+    cB.ctx.beginPath();
+    const bEffStatic = (1 - cfg.wexo) * cfg.beta;
+    for (let t = 0; t < T; t += 10) {
+      const bEff = cfg.jump ? (1 - cfg.wexo) * (t < 1000 ? 0.3 : 1.2) : bEffStatic;
+      const x = aB.xOf(t), y = aB.yOf(clip(bEff, -0.5, 2.0));
+      if (t === 0) cB.ctx.moveTo(x, y); else cB.ctx.lineTo(x, y);
+    }
+    cB.ctx.stroke(); cB.ctx.restore();
+    // CI ribbon
+    cB.ctx.fillStyle = 'rgba(109,40,217,0.16)';
+    cB.ctx.beginPath();
+    let fIdx = -1;
+    for (let t = 0; t < T; t += 4) {
+      if (!Number.isFinite(ec.bHi[t])) continue;
+      if (fIdx < 0) { fIdx = t; cB.ctx.moveTo(aB.xOf(t), aB.yOf(clip(ec.bHi[t], -0.5, 2.0))); }
+      else cB.ctx.lineTo(aB.xOf(t), aB.yOf(clip(ec.bHi[t], -0.5, 2.0)));
+    }
+    if (fIdx >= 0) {
+      for (let t = T - 1; t >= fIdx; t -= 4) {
+        if (!Number.isFinite(ec.bLo[t])) continue;
+        cB.ctx.lineTo(aB.xOf(t), aB.yOf(clip(ec.bLo[t], -0.5, 2.0)));
+      }
+      cB.ctx.closePath(); cB.ctx.fill();
+    }
+    // Mean line
+    cB.ctx.strokeStyle = COLORS.ElasticityCP; cB.ctx.lineWidth = 1.6;
+    cB.ctx.beginPath(); let st = false;
+    for (let t = 0; t < T; t += 4) {
+      if (!Number.isFinite(ec.bHat[t])) continue;
+      const x = aB.xOf(t), y = aB.yOf(clip(ec.bHat[t], -0.5, 2.0));
+      if (!st) { cB.ctx.moveTo(x, y); st = true; } else cB.ctx.lineTo(x, y);
+    }
+    cB.ctx.stroke();
+    if (ec.alarmStep >= 0) {
+      const xa = aB.xOf(ec.alarmStep);
+      cB.ctx.strokeStyle = '#D63B24'; cB.ctx.lineWidth = 1.5;
+      cB.ctx.beginPath(); cB.ctx.moveTo(xa, pad.t); cB.ctx.lineTo(xa, cB.h - pad.b); cB.ctx.stroke();
+      cB.ctx.fillStyle = '#D63B24'; cB.ctx.font = '10px ui-monospace, monospace';
+      cB.ctx.textAlign = xa > cB.w - 110 ? 'right' : 'left';
+      cB.ctx.fillText(`alarm @${ec.alarmStep}`, xa + (xa > cB.w - 110 ? -4 : 4), pad.t + 10);
+    }
+
+    // Table
+    const tb = document.getElementById('stats');
+    tb.innerHTML = results.map(r => {
+      const alm = r.name === 'ElasticityCP' ? (r.alarmStep >= 0 ? `<span class="alarm">@${r.alarmStep}</span>` : 'no') : '—';
+      return `<tr>
+        <td><span class="sw" style="background:${COLORS[r.name]};margin-right:6px"></span>${r.name}</td>
+        <td>${(r.cov * 100).toFixed(1)}%</td>
+        <td>${(r.worst * 100).toFixed(1)}%</td>
+        <td>${r.qMean.toFixed(2)}</td>
+        <td>${(r.vac * 100).toFixed(1)}%</td>
+        <td>${Math.round(r.tv)}</td>
+        <td>${alm}</td>
+      </tr>`;
+    }).join('');
+
+    // Dynamic plain-English insight
+    const box = document.getElementById('insight');
+    const bEff = (1 - cfg.wexo) * cfg.beta;
+    if (cfg.tau >= 10 && cfg.beta < 0.2) {
+      box.className = 'alert-box warn';
+      box.innerHTML = `<strong>POGO Delay Bankruptcy:</strong> With &tau;=${cfg.tau} stale steps, raw POGO compounds wealth exponentially and ping-pongs 0 &harr; 35. <strong>PhaseSplit(POGO)</strong> isolates each lag modulo &tau;+1 to stay calm.`;
+    } else if (cfg.beta > 1.0 && !cfg.jump && cfg.wexo < 1 - cfg.alpha - 0.01) {
+      box.className = 'alert-box warn';
+      box.innerHTML = `<strong>Below Mixture-Tail Cliff:</strong> w<sub>exo</sub>=${cfg.wexo.toFixed(2)} &lt; 1&minus;&alpha;=${(1-cfg.alpha).toFixed(2)}. Reactive mass (${(1-cfg.wexo).toFixed(2)}) exceeds &alpha;, so coverage stalls near ${(cfg.wexo*100).toFixed(0)}% and q pins at cap.`;
+    } else if (cfg.beta > 1.0 && !cfg.jump && cfg.wexo >= 1 - cfg.alpha) {
+      box.className = 'alert-box';
+      box.innerHTML = `<strong>Above Mixture-Tail Cliff:</strong> w<sub>exo</sub>=${cfg.wexo.toFixed(2)} &ge; 1&minus;&alpha;=${(1-cfg.alpha).toFixed(2)}. The exogenous holdout absorbs the tail and keeps q finite even at &beta;=${cfg.beta.toFixed(2)}!`;
+    } else if (cfg.jump) {
+      box.className = 'alert-box warn';
+      box.innerHTML = `<strong>Regime Jump (0.3 &rarr; 1.2):</strong> Watch &beta;&#770;<sub>t</sub> cross 1.0 after t=1000. Effective slope = ${bEff.toFixed(2)} post-jump (using &epsilon;=${cfg.eps.toFixed(2)}).`;
+    } else {
+      box.className = 'alert-box';
+      box.innerHTML = `Effective slope (1&minus;w<sub>exo</sub>)&middot;&beta; = <strong>${bEff.toFixed(2)}</strong>. Drag &beta; &ge; 1, &tau; &ge; 15, or w<sub>exo</sub> across <strong>${(1-cfg.alpha).toFixed(2)}</strong> to watch phase transitions live.`;
+    }
+  }
+
+  const PRESETS = {
+    pogo_delay: { beta: 0.0, tau: 25, wexo: 0.0, alpha: 0.10, eps: 0.25, jump: false, unclamped: true },
+    mix_fail:   { beta: 1.3, tau: 0,  wexo: 0.80, alpha: 0.10, eps: 0.25, jump: false, unclamped: true },
+    mix_pass:   { beta: 1.3, tau: 0,  wexo: 0.92, alpha: 0.10, eps: 0.25, jump: false, unclamped: true },
+    jump:       { beta: 1.2, tau: 0,  wexo: 0.0,  alpha: 0.10, eps: 0.25, jump: true,  unclamped: true },
+    runaway:    { beta: 1.25, tau: 0, wexo: 0.0,  alpha: 0.10, eps: 0.25, jump: false, unclamped: true },
+  };
+  function applyPreset(key) {
+    const p = PRESETS[key];
+    document.getElementById('beta').value = p.beta;
+    document.getElementById('tau').value = p.tau;
+    document.getElementById('wexo').value = p.wexo;
+    document.getElementById('alpha').value = p.alpha;
+    document.getElementById('eps').value = p.eps;
+    document.getElementById('jump').checked = p.jump;
+    document.getElementById('unclamped').checked = p.unclamped;
+    document.querySelectorAll('.preset').forEach(b => b.classList.toggle('active', b.dataset.p === key));
+    render();
+  }
+  document.querySelectorAll('.preset').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.p)));
+  document.querySelectorAll('input').forEach(el => el.addEventListener('input', render));
+  document.getElementById('reseed').addEventListener('click', () => { baseSeed = (baseSeed + 17) | 0; render(); });
+  window.addEventListener('resize', render);
+  render();
+})();
+</script>
+</body>
+</html>

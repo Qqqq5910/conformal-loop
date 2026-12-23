@@ -1,0 +1,12 @@
+conformal-loop
+Copyright 2026 conformal-loop contributors
+
+This product includes clean-room implementations informed by publicly
+described algorithms in the conformal prediction literature:
+- Adaptive Conformal Inference (Gibbs & Candes, 2021) and DtACI (Gibbs & Candes, 2024)
+- Conformal PID Control (Angelopoulos et al., 2023)
+- Parameter-Free and Group Conditional Online Conformal Prediction / POGO
+  (Bharti, Pal, Teneggi, & Sulam, arXiv:2606.00419v5, 2026)
+- Conformal Prediction at Performative Equilibrium / MF-PCP
+  (Mahrous & Di Pietro, arXiv:2611.05277v1, 2026)
+- Partially Performative Prediction (Lee & Zrnic, arXiv:2606.07890v1, 2026)

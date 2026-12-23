@@ -1,0 +1,87 @@
+cff-version: 1.2.0
+message: "If you use conformal-loop in your research or software, please cite it using the metadata below."
+title: "conformal-loop: Closed-Loop Benchmarks, Mixture-Tail Stability, and Delay-Safe Online Conformal Prediction"
+version: "0.2.0"
+date-released: "2026-12-23"
+license: "Apache-2.0"
+repository-code: "https://github.com/Qqqq5910/conformal-loop"
+url: "https://github.com/Qqqq5910/conformal-loop"
+abstract: >-
+  Open-source simulation suite and reusable Python primitives for online conformal
+  prediction under performative feedback. Documents the w_exo > 1 - alpha
+  mixture-tail stability boundary, reproduces delayed-feedback wealth bankruptcy
+  in betting-based online conformal predictors (POGO/UP-OCP) with the PhaseSplit
+  interleaved wrapper fix, and provides local Rademacher score-response elasticity
+  diagnostics (ElasticityAwareCP).
+authors:
+  - name: "conformal-loop contributors"
+    alias: "Qqqq5910"
+keywords:
+  - conformal-prediction
+  - online-learning
+  - performative-prediction
+  - uncertainty-quantification
+  - delayed-feedback
+  - feedback-loops
+references:
+  - type: article
+    title: "Adaptive Conformal Inference Under Distribution Shift"
+    authors:
+      - family-names: "Gibbs"
+        given-names: "Isaac"
+      - family-names: "Candès"
+        given-names: "Emmanuel"
+    year: 2021
+  - type: article
+    title: "Conformal Inference for Online Prediction with Arbitrary Distribution Shifts"
+    authors:
+      - family-names: "Gibbs"
+        given-names: "Isaac"
+      - family-names: "Candès"
+        given-names: "Emmanuel"
+    year: 2024
+  - type: article
+    title: "Conformal PID Control for Time Series Prediction"
+    authors:
+      - family-names: "Angelopoulos"
+        given-names: "Anastasios N."
+      - family-names: "Candès"
+        given-names: "Emmanuel"
+      - family-names: "Tibshirani"
+        given-names: "Ryan J."
+    year: 2023
+  - type: article
+    title: "Parameter-Free and Group Conditional Online Conformal Prediction"
+    authors:
+      - family-names: "Bharti"
+        given-names: "Beepul"
+      - family-names: "Pal"
+        given-names: "Ambar"
+      - family-names: "Teneggi"
+        given-names: "Jacopo"
+      - family-names: "Sulam"
+        given-names: "Jeremias"
+    year: 2026
+    identifiers:
+      - type: other
+        value: "arXiv:2606.00419v5"
+  - type: article
+    title: "Conformal Prediction at Performative Equilibrium: The Price of Performativity"
+    authors:
+      - family-names: "Mahrous"
+        given-names: "Ahmed"
+      - family-names: "Di Pietro"
+    year: 2026
+    identifiers:
+      - type: other
+        value: "arXiv:2611.05277v1"
+  - type: article
+    title: "Partially Performative Prediction"
+    authors:
+      - family-names: "Lee"
+      - family-names: "Zrnic"
+        given-names: "Tijana"
+    year: 2026
+    identifiers:
+      - type: other
+        value: "arXiv:2606.07890v1"
